@@ -1,0 +1,13 @@
+{
+  "name": "dastyar-modir",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dastyar-modir",
+      "database_id": "76357d6c-e492-4aad-ab5c-2739e4e96c38"
+    }
+  ]
+}
