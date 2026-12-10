@@ -9,5 +9,13 @@
       "database_name": "dastyar-modir",
       "database_id": "76357d6c-e492-4aad-ab5c-2739e4e96c38"
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] }
   ]
 }
