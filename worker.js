@@ -120,6 +120,7 @@ const msgPage=t=>page('<!doctype html><meta charset="utf-8"><meta name="viewport
 async function schoolOf(env,code){const c=String(code||'').trim().toLowerCase(),r=c?await env.DB.prepare('select id,code,name,active,def from sm_schools where code=?').bind(c).first():await env.DB.prepare('select id,code,name,active,def from sm_schools where def=1').first();if(!r)return{err:'مدرسه‌ای با این کد پیدا نشد.',st:404};if(!r.active)return{err:'این مدرسه غیرفعال شده است؛ با مدیر سامانه تماس بگیرید.',st:403};return r}
 export default{async fetch(req,env){const u=new URL(req.url);
  if(u.pathname.startsWith('/api/oc/ws/'))return ocWs(req,env,u);
+ if(u.pathname==='/api/oc/wstest'||u.pathname==='/oc-test')return ocTest(req,env,u);
  if(u.pathname==='/live'||u.pathname.startsWith('/live/'))return LIVE_PAGE(env,u);
  if(u.pathname==='/api/ping')return new Response(JSON.stringify({t:Date.now()}),{headers:jhead});
  const host=u.hostname.toLowerCase(),BD=String(env.BASE_DOMAIN||'').toLowerCase(),sub=BD&&host.endsWith('.'+BD)?host.slice(0,-BD.length-1):'';
@@ -324,6 +325,14 @@ async function ocApi(env,SCH,au,p,body,req){
   await Tq('update oc_sessions set t1=? where sch=? and id=? and t1 is null').bind(now,SCH,ss.id).run();
   return J({ok:1})}
  return null}
+async function ocTest(req,env,u){
+ if(u.pathname==='/api/oc/wstest'){
+  if(req.headers.get('Upgrade')!=='websocket')return new Response('no upgrade header',{status:426});
+  const[c,v]=Object.values(new WebSocketPair());v.accept();v.send('ok');return new Response(null,{status:101,webSocket:c})}
+ let d='OK';
+ if(!env.ROOM)d='binding ROOM missing';else try{const r=await env.ROOM.get(env.ROOM.idFromName('diag')).fetch('https://do/internal/diag');if(!r.ok)d='status '+r.status}catch(e){d=String(e&&e.message||e).slice(0,300)}
+ const esc=x=>x.replace(/[<>&]/g,'');
+ return page('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body dir=ltr style="font:18px sans-serif;padding:20px"><p>1) Room: <b>'+esc(d)+'</b></p><p>2) WebSocket: <b id=w>testing...</b></p><script>const w=document.getElementById("w"),s=new WebSocket(location.origin.replace("http","ws")+"/api/oc/wstest");let ok=0;s.onmessage=()=>{ok=1;w.textContent="OK"};s.onclose=e=>{if(!ok)w.textContent="FAILED (code "+e.code+")"};setTimeout(()=>{if(!ok)w.textContent="FAILED (timeout)"},10000)</script>')}
 async function ocWs(req,env,u){
  if(!env.ROOM)return new Response('off',{status:503});
  if(req.headers.get('Upgrade')!=='websocket')return new Response('websocket only',{status:426});
@@ -378,6 +387,7 @@ export class Room{
  async admitAll(){for(const w of this.socks()){if(this.att(w).w)await this.admit(w)}this.pushWq()}
  async fetch(req){
   const u=new URL(req.url);
+  if(u.pathname==='/internal/diag'){this.sql.exec('select 1').toArray();return new Response('ok')}
   if(u.pathname.startsWith('/internal/')){
    if(req.headers.get('x-oc-int')!=='1'||!this.M)return new Response('no',{status:403});
    if(u.pathname==='/internal/end'){await this.endSession('api');return new Response('ok')}
